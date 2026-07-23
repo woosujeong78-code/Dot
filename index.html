@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>서울샘과 함께하는 점찍기</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dbe2ea;
+      --axis: #000000;
+      --grid: #d9d9d9;
+      --correct: #2563eb;
+      --wrong: #dc2626;
+      --accent: #0f766e;
+      --accent-dark: #0b5f59;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, "Noto Sans KR", sans-serif;
+    }
+
+    .app {
+      width: min(1180px, 94vw);
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 44px);
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .main-panel,
+    .leaderboard-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    .question-box {
+      text-align: center;
+      padding: 18px 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fbfdff;
+    }
+
+    .question-label {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .question-text {
+      font-size: clamp(22px, 3vw, 32px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .status-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+      background: #ffffff;
+    }
+
+    .status-title {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .status-value {
+      font-weight: 700;
+      font-size: 20px;
+    }
+
+    .timer-low {
+      color: var(--wrong);
+    }
+
+    .plane-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      background: #ffffff;
+    }
+
+    svg {
+      display: block;
+      width: min(100%, 700px);
+      height: auto;
+      background: #ffffff;
+      touch-action: manipulation;
+      cursor: crosshair;
+      user-select: none;
+    }
+
+    .grid {
+      stroke: var(--grid);
+      stroke-width: 1;
+      shape-rendering: crispEdges;
+    }
+
+    .axis {
+      stroke: var(--axis);
+      stroke-width: 2;
+      stroke-linecap: round;
+    }
+
+    .num {
+      fill: #222222;
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    .origin {
+      fill: #000000;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 16px;
+      pointer-events: none;
+    }
+
+    .axis-name {
+      fill: #000000;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 19px;
+      font-style: italic;
+      pointer-events: none;
+    }
+
+    .feedback {
+      min-height: 26px;
+      margin-top: 14px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 17px;
+    }
+
+    .feedback.correct {
+      color: var(--correct);
+    }
+
+    .feedback.wrong {
+      color: var(--wrong);
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-dark);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .leaderboard-panel h2 {
+      margin: 0 0 12px;
+      font-size: 22px;
+    }
+
+    .leaderboard-note {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .leaderboard-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .leaderboard-item {
+      display: grid;
+      grid-template-columns: 36px 1fr auto;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #ffffff;
+    }
+
+    .rank {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .score {
+      font-weight: 700;
+    }
+
+    .date {
+      grid-column: 2 / 4;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .empty-board {
+      color: var(--muted);
+      text-align: center;
+      padding: 18px 8px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .final-card {
+      display: none;
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: 14px;
+      background: #eefbf8;
+      border: 1px solid #b9e8df;
+      text-align: center;
+    }
+
+    .final-card.show {
+      display: block;
+    }
+
+    .final-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .final-score {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .leaderboard-panel {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .app {
+        width: min(96vw, 760px);
+        padding-top: 16px;
+      }
+
+      .main-panel,
+      .leaderboard-panel {
+        padding: 14px;
+        border-radius: 14px;
+      }
+
+      .status-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header>
+      <h1>서울샘과 함께하는 점찍기</h1>
+      <p class="subtitle">제시된 순서쌍에 해당하는 격자점을 한 번만 선택하세요.</p>
+    </header>
+
+    <div class="layout">
+      <section class="main-panel">
+        <div class="question-box">
+          <div class="question-label">문제</div>
+          <div id="questionText" class="question-text">게임을 준비하고 있습니다.</div>
+        </div>
+
+        <div class="status-grid" aria-label="게임 상태">
+          <div class="status-card">
+            <span class="status-title">남은 시간</span>
+            <span id="timeValue" class="status-value">10.0초</span>
+          </div>
+          <div class="status-card">
+            <span class="status-title">현재까지 푼 문제</span>
+            <span id="solvedValue" class="status-value">0</span>
+          </div>
+          <div class="status-card">
+            <span class="status-title">누적 점수</span>
+            <span id="scoreValue" class="status-value">0점</span>
+          </div>
+          <div class="status-card">
+            <span class="status-title">남은 문제</span>
+            <span id="remainingValue" class="status-value">10</span>
+          </div>
+        </div>
+
+        <div class="plane-wrap">
+          <svg
+            id="coordinatePlane"
+            viewBox="0 0 700 700"
+            role="img"
+            aria-label="마이너스 10부터 10까지의 좌표평면"
+          >
+            <defs>
+              <marker
+                id="arrow"
+                markerWidth="6"
+                markerHeight="6"
+                refX="5.2"
+                refY="3"
+                orient="auto"
+                markerUnits="strokeWidth"
+              >
+                <path d="M0,0 L6,3 L0,6 Z" fill="#000000"></path>
+              </marker>
+            </defs>
+
+            <g id="grid"></g>
+            <g id="axes"></g>
+            <g id="labels"></g>
+            <g id="points"></g>
+            <rect
+              id="clickArea"
+              x="50"
+              y="50"
+              width="600"
+              height="600"
+              fill="transparent"
+              aria-label="답을 선택하는 영역"
+            ></rect>
+          </svg>
+        </div>
+
+        <div id="feedback" class="feedback" aria-live="polite"></div>
+
+        <div id="finalCard" class="final-card" aria-live="polite">
+          <div class="final-title">10문제를 모두 풀었습니다.</div>
+          <div id="finalScore" class="final-score">0점</div>
+        </div>
+
+        <div class="controls">
+          <button id="restartButton" type="button" disabled>다시 게임하기</button>
+        </div>
+      </section>
+
+      <aside class="leaderboard-panel">
+        <h2>리더보드</h2>
+        <p class="leaderboard-note">
+          10문제를 모두 풀 때마다 최종 점수가 기록됩니다.
+          이 브라우저에 저장되어 새로고침해도 유지됩니다.
+        </p>
+        <ol id="leaderboardList" class="leaderboard-list"></ol>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    const TOTAL_QUESTIONS = 10;
+    const TIME_LIMIT = 10;
+    const CORRECT_POINT_DELAY = 2000;
+    const NEXT_QUESTION_DELAY = 700;
+    const LEADERBOARD_KEY = "seoulTeacherPointQuizLeaderboard";
+
+    const PLANE_START = 50;
+    const PLANE_END = 650;
+    const UNIT = (PLANE_END - PLANE_START) / 20;
+    const ORIGIN_X = PLANE_START + 10 * UNIT;
+    const ORIGIN_Y = PLANE_START + 10 * UNIT;
+
+    const svg = document.getElementById("coordinatePlane");
+    const gridGroup = document.getElementById("grid");
+    const axisGroup = document.getElementById("axes");
+    const labelGroup = document.getElementById("labels");
+    const pointsGroup = document.getElementById("points");
+    const clickArea = document.getElementById("clickArea");
+
+    const questionText = document.getElementById("questionText");
+    const timeValue = document.getElementById("timeValue");
+    const solvedValue = document.getElementById("solvedValue");
+    const scoreValue = document.getElementById("scoreValue");
+    const remainingValue = document.getElementById("remainingValue");
+    const feedback = document.getElementById("feedback");
+    const finalCard = document.getElementById("finalCard");
+    const finalScore = document.getElementById("finalScore");
+    const restartButton = document.getElementById("restartButton");
+    const leaderboardList = document.getElementById("leaderboardList");
+
+    let questions = [];
+    let currentIndex = 0;
+    let totalScore = 0;
+    let timeLeft = TIME_LIMIT;
+    let timerId = null;
+    let questionStartTime = 0;
+    let acceptingAnswer = false;
+    let transitionId = null;
+
+    function createSvgElement(tagName, attributes = {}) {
+      const element = document.createElementNS(SVG_NS, tagName);
+
+      Object.entries(attributes).forEach(([name, value]) => {
+        element.setAttribute(name, value);
+      });
+
+      return element;
+    }
+
+    function toSvgX(x) {
+      return ORIGIN_X + x * UNIT;
+    }
+
+    function toSvgY(y) {
+      return ORIGIN_Y - y * UNIT;
+    }
+
+    function drawCoordinatePlane() {
+      for (let coordinate = -10; coordinate <= 10; coordinate++) {
+        const x = toSvgX(coordinate);
+        const y = toSvgY(coordinate);
+
+        gridGroup.append(
+          createSvgElement("line", {
+            x1: x,
+            y1: PLANE_START,
+            x2: x,
+            y2: PLANE_END,
+            class: "grid"
+          }),
+          createSvgElement("line", {
+            x1: PLANE_START,
+            y1: y,
+            x2: PLANE_END,
+            y2: y,
+            class: "grid"
+          })
+        );
+      }
+
+      axisGroup.append(
+        createSvgElement("line", {
+          x1: PLANE_START,
+          y1: ORIGIN_Y,
+          x2: PLANE_END - 3,
+          y2: ORIGIN_Y,
+          class: "axis",
+          "marker-end": "url(#arrow)"
+        }),
+        createSvgElement("line", {
+          x1: ORIGIN_X,
+          y1: PLANE_END,
+          x2: ORIGIN_X,
+          y2: PLANE_START + 3,
+          class: "axis",
+          "marker-end": "url(#arrow)"
+        })
+      );
+
+      for (let coordinate = -9; coordinate <= 9; coordinate++) {
+        if (coordinate === 0) continue;
+
+        const xNumber = createSvgElement("text", {
+          x: toSvgX(coordinate),
+          y: ORIGIN_Y + 20,
+          class: "num",
+          "text-anchor": "middle"
+        });
+        xNumber.textContent = coordinate;
+
+        const yNumber = createSvgElement("text", {
+          x: ORIGIN_X - 10,
+          y: toSvgY(coordinate),
+          class: "num",
+          "text-anchor": "end",
+          "dominant-baseline": "middle"
+        });
+        yNumber.textContent = coordinate;
+
+        labelGroup.append(xNumber, yNumber);
+      }
+
+      const originLabel = createSvgElement("text", {
+        x: ORIGIN_X - 8,
+        y: ORIGIN_Y + 18,
+        class: "origin",
+        "text-anchor": "end"
+      });
+      originLabel.textContent = "O";
+
+      const xLabel = createSvgElement("text", {
+        x: PLANE_END - 14,
+        y: ORIGIN_Y + 24,
+        class: "axis-name",
+        "text-anchor": "middle"
+      });
+      xLabel.textContent = "x";
+
+      const yLabel = createSvgElement("text", {
+        x: ORIGIN_X - 16,
+        y: PLANE_START + 18,
+        class: "axis-name",
+        "text-anchor": "middle"
+      });
+      yLabel.textContent = "y";
+
+      labelGroup.append(originLabel, xLabel, yLabel);
+    }
+
+    function generateQuestions() {
+      const generated = [];
+      const used = new Set();
+
+      while (generated.length < TOTAL_QUESTIONS) {
+        const x = Math.floor(Math.random() * 19) - 9;
+        const y = Math.floor(Math.random() * 19) - 9;
+        const key = `${x},${y}`;
+
+        if (used.has(key)) continue;
+
+        used.add(key);
+        generated.push({ x, y });
+      }
+
+      return generated;
+    }
+
+    function clearPoints() {
+      pointsGroup.replaceChildren();
+    }
+
+    function drawPoint(x, y, color, radius = 7) {
+      const point = createSvgElement("circle", {
+        cx: toSvgX(x),
+        cy: toSvgY(y),
+        r: radius,
+        fill: color,
+        stroke: "#ffffff",
+        "stroke-width": 2
+      });
+
+      pointsGroup.appendChild(point);
+      return point;
+    }
+
+    function updateStatus() {
+      solvedValue.textContent = currentIndex;
+      scoreValue.textContent = `${totalScore}점`;
+      remainingValue.textContent = Math.max(TOTAL_QUESTIONS - currentIndex, 0);
+    }
+
+    function updateTimerDisplay() {
+      timeValue.textContent = `${timeLeft.toFixed(1)}초`;
+      timeValue.classList.toggle("timer-low", timeLeft <= 3);
+    }
+
+    function stopTimer() {
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      questionStartTime = performance.now();
+      timeLeft = TIME_LIMIT;
+      updateTimerDisplay();
+
+      timerId = setInterval(() => {
+        const elapsed = (performance.now() - questionStartTime) / 1000;
+        timeLeft = Math.max(TIME_LIMIT - elapsed, 0);
+        updateTimerDisplay();
+
+        if (timeLeft <= 0) {
+          handleTimeout();
+        }
+      }, 50);
+    }
+
+    function showQuestion() {
+      if (currentIndex >= TOTAL_QUESTIONS) {
+        finishGame();
+        return;
+      }
+
+      clearPoints();
+      feedback.textContent = "";
+      feedback.className = "feedback";
+
+      const question = questions[currentIndex];
+      questionText.textContent =
+        `점 (${question.x}, ${question.y})를 좌표평면에 찍으세요.`;
+
+      acceptingAnswer = true;
+      updateStatus();
+      startTimer();
+    }
+
+    function scoreFromRemainingTime() {
+      return Math.max(0, Math.floor(timeLeft * 10));
+    }
+
+    function scheduleNextQuestion(delay) {
+      transitionId = setTimeout(() => {
+        currentIndex++;
+        updateStatus();
+        showQuestion();
+      }, delay);
+    }
+
+    function handleCorrect(x, y) {
+      acceptingAnswer = false;
+      stopTimer();
+
+      const earnedScore = scoreFromRemainingTime();
+      totalScore += earnedScore;
+
+      drawPoint(x, y, "#2563eb");
+      feedback.textContent = `정답입니다! ${earnedScore}점을 얻었습니다.`;
+      feedback.className = "feedback correct";
+
+      scoreValue.textContent = `${totalScore}점`;
+      scheduleNextQuestion(NEXT_QUESTION_DELAY);
+    }
+
+    function handleWrong(selectedX, selectedY) {
+      acceptingAnswer = false;
+      stopTimer();
+
+      const answer = questions[currentIndex];
+
+      drawPoint(selectedX, selectedY, "#dc2626");
+      drawPoint(answer.x, answer.y, "#2563eb");
+
+      feedback.textContent =
+        `오답입니다. 정답은 (${answer.x}, ${answer.y})입니다.`;
+      feedback.className = "feedback wrong";
+
+      scheduleNextQuestion(CORRECT_POINT_DELAY);
+    }
+
+    function handleTimeout() {
+      if (!acceptingAnswer) return;
+
+      acceptingAnswer = false;
+      stopTimer();
+      timeLeft = 0;
+      updateTimerDisplay();
+
+      const answer = questions[currentIndex];
+      drawPoint(answer.x, answer.y, "#2563eb");
+
+      feedback.textContent =
+        `시간이 끝났습니다. 정답은 (${answer.x}, ${answer.y})입니다.`;
+      feedback.className = "feedback wrong";
+
+      scheduleNextQuestion(CORRECT_POINT_DELAY);
+    }
+
+    function getClickedCoordinate(event) {
+      const rect = svg.getBoundingClientRect();
+      const scaleX = 700 / rect.width;
+      const scaleY = 700 / rect.height;
+
+      const svgX = (event.clientX - rect.left) * scaleX;
+      const svgY = (event.clientY - rect.top) * scaleY;
+
+      const x = Math.round((svgX - ORIGIN_X) / UNIT);
+      const y = Math.round((ORIGIN_Y - svgY) / UNIT);
+
+      return {
+        x: Math.max(-10, Math.min(10, x)),
+        y: Math.max(-10, Math.min(10, y))
+      };
+    }
+
+    function handlePlaneClick(event) {
+      if (!acceptingAnswer) return;
+
+      const selected = getClickedCoordinate(event);
+      const answer = questions[currentIndex];
+
+      if (selected.x === answer.x && selected.y === answer.y) {
+        handleCorrect(selected.x, selected.y);
+      } else {
+        handleWrong(selected.x, selected.y);
+      }
+    }
+
+    function loadLeaderboard() {
+      try {
+        return JSON.parse(localStorage.getItem(LEADERBOARD_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLeaderboard(entries) {
+      localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(entries));
+    }
+
+    function addLeaderboardScore(score) {
+      const entries = loadLeaderboard();
+
+      entries.push({
+        score,
+        date: new Date().toLocaleString("ko-KR")
+      });
+
+      entries.sort((a, b) => b.score - a.score);
+      saveLeaderboard(entries.slice(0, 10));
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const entries = loadLeaderboard();
+      leaderboardList.replaceChildren();
+
+      if (entries.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty-board";
+        empty.textContent = "아직 기록된 점수가 없습니다.";
+        leaderboardList.appendChild(empty);
+        return;
+      }
+
+      entries.forEach((entry, index) => {
+        const item = document.createElement("li");
+        item.className = "leaderboard-item";
+
+        const rank = document.createElement("span");
+        rank.className = "rank";
+        rank.textContent = `${index + 1}위`;
+
+        const label = document.createElement("span");
+        label.textContent = "최종 점수";
+
+        const score = document.createElement("span");
+        score.className = "score";
+        score.textContent = `${entry.score}점`;
+
+        const date = document.createElement("span");
+        date.className = "date";
+        date.textContent = entry.date;
+
+        item.append(rank, label, score, date);
+        leaderboardList.appendChild(item);
+      });
+    }
+
+    function finishGame() {
+      acceptingAnswer = false;
+      stopTimer();
+      clearPoints();
+
+      timeLeft = 0;
+      updateTimerDisplay();
+      solvedValue.textContent = TOTAL_QUESTIONS;
+      remainingValue.textContent = 0;
+      scoreValue.textContent = `${totalScore}점`;
+
+      questionText.textContent = "평가가 끝났습니다.";
+      feedback.textContent = "";
+      feedback.className = "feedback";
+
+      finalScore.textContent = `${totalScore}점`;
+      finalCard.classList.add("show");
+      restartButton.disabled = false;
+
+      addLeaderboardScore(totalScore);
+    }
+
+    function startGame() {
+      stopTimer();
+
+      if (transitionId !== null) {
+        clearTimeout(transitionId);
+        transitionId = null;
+      }
+
+      questions = generateQuestions();
+      currentIndex = 0;
+      totalScore = 0;
+      timeLeft = TIME_LIMIT;
+      acceptingAnswer = false;
+
+      finalCard.classList.remove("show");
+      restartButton.disabled = true;
+      clearPoints();
+      updateStatus();
+      showQuestion();
+    }
+
+    clickArea.addEventListener("click", handlePlaneClick);
+    restartButton.addEventListener("click", startGame);
+
+    drawCoordinatePlane();
+    renderLeaderboard();
+    startGame();
+  </script>
+</body>
+</html>
